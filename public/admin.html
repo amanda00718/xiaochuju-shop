@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>訂單後台｜小雛菊のお花屋さん</title>
+<style>
+:root{--bg:#fff7ec;--card:#fff;--ink:#3b2a22;--mute:#76604f;--red:#c8372d;--grn:#2f6b4f;--yel:#f6c453;--line:#efdcc2;--blue:#2f5f9e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--red);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;flex:1}
+button,input,select{font:inherit}
+.b{border:0;border-radius:99px;padding:9px 16px;font-weight:700;cursor:pointer;min-height:40px}
+.b.r{background:var(--red);color:#fff}.b.g{background:var(--grn);color:#fff}.b.w{background:#fff;color:var(--ink);border:1.5px solid var(--line)}.b.y{background:var(--yel);color:var(--ink)}.b.bl{background:var(--blue);color:#fff}
+.b:disabled{opacity:.5}
+main{max-width:900px;margin:auto;padding:14px}
+.login{max-width:360px;margin:80px auto;background:#fff;border-radius:20px;padding:24px;text-align:center}
+input,select{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:16px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.st{background:#fff;border-radius:14px;padding:10px;text-align:center}.st b{display:block;font-size:20px}.st span{font-size:12px;color:var(--mute)}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}.tabs button{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:6px 14px;cursor:pointer}.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.card{background:#fff;border-radius:18px;padding:14px;margin-bottom:10px;border-left:6px solid var(--line)}
+.card.pending{border-left-color:var(--yel)}.card.paid{border-left-color:var(--grn)}.card.shipped{border-left-color:var(--blue)}.card.cancelled{opacity:.55}
+.top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.no{font-weight:900;font-size:16px}.tm{color:var(--mute);font-size:13px}
+.tag{display:inline-block;border-radius:99px;padding:1px 10px;font-size:12px;font-weight:700;margin-left:6px}
+.t-pending{background:#fff1c9}.t-paid{background:#d9f0e3;color:var(--grn)}.t-shipped{background:#dce8f7;color:var(--blue)}.t-cancelled{background:#eee}
+.pay{background:var(--bg);border-radius:8px;padding:1px 8px;font-size:12px}
+.items{margin:6px 0;font-size:14px}.amt{font-weight:900;color:var(--red);font-size:17px}
+.info{font-size:14px;color:var(--mute)}.info b{color:var(--ink)}
+.meta{font-size:12px;margin-top:4px}.meta.ok{color:var(--grn)}.meta.no{color:var(--red)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.edit{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.edit[hidden]{display:none}
+dialog{border:0;border-radius:20px;padding:20px;max-width:440px;width:92vw}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+.row{display:flex;gap:8px;align-items:center;margin:6px 0}.row label{flex:1}.row input{width:70px}
+.empty{text-align:center;color:var(--mute);padding:40px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;display:none;z-index:9}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.edit{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="loginBox" class="login">
+<h2 style="margin-top:0">訂單後台</h2>
+<p style="color:var(--mute)">請輸入後台密碼</p>
+<input id="pw" type="password" autocomplete="current-password" placeholder="密碼">
+<button class="b r" id="loginBtn" style="width:100%;margin-top:12px">登入</button>
+<p id="loginErr" style="color:var(--red)"></p>
+</div>
+
+<div id="app" hidden>
+<header><h1>小雛菊 訂單後台</h1><button class="b y" id="addBtn">＋ 新增賣貨便訂單</button><button class="b w" id="refresh">重新整理</button></header>
+<main>
+<div class="stats">
+<div class="st"><b id="sPend">0</b><span>待確認收款</span></div>
+<div class="st"><b id="sPaid">0</b><span>待出貨</span></div>
+<div class="st"><b id="sToday">0</b><span>今日已付款</span></div>
+<div class="st"><b id="sRev">0</b><span>今日營收</span></div>
+</div>
+<details id="adBox" style="background:#fff;border-radius:14px;padding:10px 14px;margin-bottom:12px"><summary style="font-weight:700;cursor:pointer">廣告成效（已付款訂單，依廣告活動）</summary><div id="adTbl" style="overflow-x:auto;margin-top:8px"></div></details>
+<input id="q" placeholder="搜尋訂單編號、姓名、手機" style="margin-bottom:10px">
+<div class="tabs" id="tabs">
+<button data-f="pending" class="on">待確認收款</button><button data-f="paid">待出貨</button><button data-f="shipped">已出貨</button><button data-f="711">賣貨便點擊</button><button data-f="all">全部</button><button data-f="cancelled">已取消</button>
+</div>
+<div id="list"></div>
+</main>
+</div>
+
+<dialog id="dlg">
+<h3 style="margin-top:0">新增賣貨便訂單</h3>
+<p style="font-size:13px;color:var(--mute);margin-top:0">賣貨便收到的訂單在這裡補登，按「確認收款」就會回報 Meta。</p>
+<div id="dItems"></div>
+<input id="dName" placeholder="買家姓名" style="margin-top:8px">
+<input id="dPhone" placeholder="買家手機（回報 Meta 用）" inputmode="tel" style="margin-top:8px">
+<input id="dTotal" placeholder="實收金額（空白＝自動計算）" inputmode="numeric" style="margin-top:8px">
+<div class="acts"><button class="b r" id="dOk">新增</button><button class="b w" id="dNo">取消</button></div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const PRODUCTS=["湖中精靈","蜜糖多多","清柚微澀","繽紛遊樂園","彩虹糖","馬卡龍聖誕樹"];
+const PAY={"ecpay":"綠界（信用卡／ATM／超商）","711":"7-11 賣貨便","twqr":"TWQR","bank":"銀行轉帳"};
+const ECT={"Credit_CreditCard":"信用卡","ATM":"ATM 轉帳","CVS":"超商代碼","BARCODE":"超商條碼","WebATM":"網路 ATM","TWQR":"TWQR","BNPL":"無卡分期"};
+const ecType=t=>{t=String(t||"");const k=t.split("_")[0];return ECT[t]||ECT[k]||t};
+const ST={"pending":"待確認收款","paid":"已付款・待出貨","shipped":"已出貨","cancelled":"已取消"};
+const $=i=>document.getElementById(i);
+let key="",orders=[],filter="pending";
+try{key=sessionStorage.getItem("ak")||""}catch(e){}
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>"NT$"+Number(n||0).toLocaleString();
+const tw=iso=>{try{return new Date(iso).toLocaleString("zh-TW",{timeZone:"Asia/Taipei",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false})}catch(e){return iso}};
+const today=iso=>new Date(iso).toLocaleDateString("zh-TW",{timeZone:"Asia/Taipei"})===new Date().toLocaleDateString("zh-TW",{timeZone:"Asia/Taipei"});
+function toast(s){const t=$("toast");t.textContent=s;t.style.display="block";clearTimeout(toast.k);toast.k=setTimeout(()=>t.style.display="none",2600)}
+async function api(body){const r=await fetch("/api/admin",{method:"POST",headers:{"Content-Type":"application/json","x-admin-key":key},body:JSON.stringify(body)});const j=await r.json().catch(()=>({error:"伺服器錯誤"}));if(r.status==401){logout();throw new Error("密碼錯誤")}if(!r.ok)throw new Error(j.error||"錯誤");return j}
+function logout(){key="";try{sessionStorage.removeItem("ak")}catch(e){}$("app").hidden=true;$("loginBox").hidden=false}
+async function load(){try{const j=await api({action:"list"});orders=j.orders||[];$("loginBox").hidden=true;$("app").hidden=false;render()}catch(e){$("loginErr").textContent=e.message}}
+$("loginBtn").onclick=()=>{key=$("pw").value;try{sessionStorage.setItem("ak",key)}catch(e){}load()};
+$("pw").onkeydown=e=>{if(e.key=="Enter")$("loginBtn").click()};
+$("refresh").onclick=load;
+$("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;filter=b.dataset.f;[...$("tabs").children].forEach(x=>x.classList.toggle("on",x==b));render()};
+$("q").oninput=render;
+function pick(){const q=$("q").value.trim();let a=orders;
+  if(filter=="711")a=a.filter(o=>o.pay=="711"&&o.status=="pending");
+  else if(filter=="pending")a=a.filter(o=>o.status=="pending"&&o.pay!="711");
+  else if(filter!="all")a=a.filter(o=>o.status==filter);
+  if(q)a=orders.filter(o=>[o.no,o.name,o.phone].join(" ").includes(q));return a}
+function srcLine(o){const t=(o.track||{}).src||{};const parts=[t.source,t.medium,t.campaign,t.content].filter(Boolean).map(esc);
+  if(!parts.length&&t.fbclid)parts.push("Meta 廣告（未加 UTM）");if(!parts.length&&(o.track||{}).fbc)parts.push("Meta 廣告");
+  return parts.length?'<div class="meta" style="color:var(--blue)">來源：'+parts.join("・")+'</div>':'<div class="meta" style="color:var(--mute)">來源：直接造訪／其他</div>'}
+function render(){
+  $("sPend").textContent=orders.filter(o=>o.status=="pending"&&o.pay!="711").length;
+  $("sPaid").textContent=orders.filter(o=>o.status=="paid").length;
+  const td=orders.filter(o=>o.paidAt&&today(o.paidAt)&&o.status!="cancelled");
+  $("sToday").textContent=td.length;$("sRev").textContent=fmt(td.reduce((s,o)=>s+o.total,0));
+  const paid=orders.filter(o=>o.status=="paid"||o.status=="shipped"),g={};
+  paid.forEach(o=>{const t=(o.track||{}).src||{};const k=t.campaign?(t.source||"")+"｜"+t.campaign:(t.fbclid||(o.track||{}).fbc?"Meta 廣告（未加 UTM）":"直接造訪／其他");g[k]=g[k]||{n:0,v:0};g[k].n++;g[k].v+=o.total});
+  const rows=Object.entries(g).sort((a,b)=>b[1].v-a[1].v);
+  $("adTbl").innerHTML=rows.length?'<table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left;padding:6px">來源／活動</th><th style="text-align:right;padding:6px">訂單</th><th style="text-align:right;padding:6px">營收</th></tr>'+rows.map(([k,v])=>'<tr><td style="padding:6px;border-top:1px solid var(--line)">'+esc(k)+'</td><td style="text-align:right;padding:6px;border-top:1px solid var(--line)">'+v.n+'</td><td style="text-align:right;padding:6px;border-top:1px solid var(--line);white-space:nowrap">'+fmt(v.v)+'</td></tr>').join("")+'</table>':'<p style="color:var(--mute);margin:0">還沒有已付款訂單</p>';
+  const a=pick();
+  if(!a.length){$("list").innerHTML='<div class="empty">'+(filter=="711"?"賣貨便點擊紀錄會出現在這裡。收到賣貨便訂單時，找到同時間、同商品的紀錄，補上手機後按確認收款。":"目前沒有訂單")+'</div>';return}
+  $("list").innerHTML=a.map(o=>{
+    const items=o.items.map(l=>esc(l.name)+" ×"+l.q).join("、");
+    const metaLine=o.metaSent?'<div class="meta ok">✓ '+esc(o.metaMsg||"已回報 Meta")+'</div>':(o.metaMsg?'<div class="meta no">✕ '+esc(o.metaMsg)+'</div>':"");
+    let acts="";
+    if(o.status=="pending")acts+='<button class="b g" data-a="paid">確認收款</button>';
+    if(o.status=="paid")acts+='<button class="b bl" data-a="shipped">標記已出貨</button>';
+    if(o.status!="pending"&&o.status!="cancelled"&&!o.metaSent)acts+='<button class="b w" data-a="resend">重新回報 Meta</button>';
+    if(o.status!="cancelled")acts+='<button class="b w" data-a="edit">編輯</button><button class="b w" data-a="cancel">取消訂單</button>';else acts+='<button class="b w" data-a="reopen">恢復</button>';
+    return '<div class="card '+o.status+'" data-no="'+esc(o.no)+'"><div class="top"><span><span class="no">'+esc(o.no)+'</span><span class="tag t-'+o.status+'">'+ST[o.status]+'</span></span><span class="tm">'+tw(o.created)+'</span></div>'+
+      '<div class="items">'+items+'</div><div><span class="amt">'+fmt(o.total)+'</span> <span class="pay">'+PAY[o.pay]+'</span>'+(o.fee?' <span class="tm">含運費 '+fmt(o.fee)+'</span>':'')+'</div>'+
+      '<div class="info">姓名 <b>'+(esc(o.name)||"—")+'</b>・手機 <b>'+(esc(o.phone)||"—")+'</b>'+(o.store?'・取貨 <b>'+esc(o.store)+'</b>':'')+(o.note?'<br>備註：'+esc(o.note):'')+(o.memo?'<br>內部備忘：'+esc(o.memo):'')+'</div>'+
+      (o.pay=='ecpay'?'<div class="meta" style="color:var(--mute)">'+(o.ec&&o.ec.rtnCode=='1'?'綠界已收款・'+esc(ecType(o.ec.type))+(o.ec.simulate?'（模擬付款）':''):'等待客人在綠界付款（付款後會自動變成「待出貨」，不用手動確認）')+'</div>':'')+srcLine(o)+metaLine+'<div class="edit" hidden><input data-f="name" placeholder="姓名" value="'+esc(o.name)+'"><input data-f="phone" placeholder="手機" inputmode="tel" value="'+esc(o.phone)+'"><input data-f="store" placeholder="取貨門市／地址" value="'+esc(o.store)+'"><input data-f="memo" placeholder="內部備忘" value="'+esc(o.memo)+'"><button class="b r" data-a="save">儲存</button></div>'+
+      '<div class="acts">'+acts+'</div></div>'}).join("")}
+$("list").onclick=async e=>{const b=e.target.closest("button[data-a]");if(!b)return;const card=b.closest(".card"),no=card.dataset.no,a=b.dataset.a,o=orders.find(x=>x.no==no);
+  if(a=="edit"){card.querySelector(".edit").hidden=!card.querySelector(".edit").hidden;return}
+  if(a=="paid"&&o.pay=="ecpay"&&!(o.ec&&o.ec.rtnCode=="1")&&!confirm("綠界還沒有收到這筆的付款通知。確定客人已付款、要手動確認並回報 Meta 嗎？"))return;
+  if(a=="paid"&&o.pay=="711"&&!o.phone&&!confirm("這筆沒有手機號碼，Meta 比較難對上是誰買的。還是要確認收款嗎？"))return;
+  if(a=="cancel"&&!confirm("確定取消訂單 "+no+"？"))return;
+  const body={action:a=="save"?"update":a,no};
+  if(a=="save")card.querySelectorAll(".edit input").forEach(i=>body[i.dataset.f]=i.value);
+  b.disabled=true;
+  try{const j=await api(body);Object.assign(o,j.order);render();toast(a=="paid"?(j.order.metaSent?"已確認收款，並回報 Meta 購買":"已確認收款（Meta："+(j.order.metaMsg||"未回報")+"）"):"已更新")}catch(err){toast(err.message);b.disabled=false}};
+// 新增賣貨便訂單
+$("dItems").innerHTML=PRODUCTS.map(p=>'<div class="row"><label>'+p+'</label><input type="number" min="0" max="99" value="0" data-p="'+p+'"></div>').join("");
+$("addBtn").onclick=()=>$("dlg").showModal();$("dNo").onclick=()=>$("dlg").close();
+$("dOk").onclick=async()=>{const items=[...$("dItems").querySelectorAll("input")].map(i=>({name:i.dataset.p,q:+i.value})).filter(x=>x.q>0);
+  if(!items.length){toast("請選擇商品");return}
+  try{const j=await api({action:"add711",items,name:$("dName").value,phone:$("dPhone").value,total:$("dTotal").value});orders.unshift(j.order);$("dlg").close();filter="all";[...$("tabs").children].forEach(x=>x.classList.toggle("on",x.dataset.f=="all"));render();toast("已新增，記得按「確認收款」")}catch(err){toast(err.message)}};
+if(key)load();
+}
+</script>
+</body>
+</html>
