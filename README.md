@@ -31,7 +31,6 @@ netlify.toml / package.json  Netlify 設定
 
 Netlify 網站後台：**Project configuration → Environment variables → Add a variable**：
 
-
 | 名稱 | 值 | 說明 |
 |---|---|---|
 | `ADMIN_PASSWORD` | 自己設一組至少 6 碼的密碼 | 登入訂單後台用 |
