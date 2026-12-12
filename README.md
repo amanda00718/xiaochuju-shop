@@ -10,7 +10,6 @@ build.mjs                    部署時自動執行：填入網址、像素 ID，
 netlify.toml / package.json  Netlify 設定
 ```
 
-
 > 這版有後端程式，**不能用 Netlify Drop 拖曳上傳**，要用下面的 GitHub＋Netlify 方式。
 
 ---
