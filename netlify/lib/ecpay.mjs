@@ -6,12 +6,16 @@ import { getByNo, createOrder, prepareOrder, trackOf, markPaid, clean } from "./
 const TEST = { id: "3002607", key: "pwFHCqoQZGmho4w6", iv: "EkRm7iFT261dpevs" };
 
 export function ecConfig(env = process.env) {
-  const prod = env.ECPAY_ENV === "prod";
-  const id = env.ECPAY_MERCHANT_ID || (prod ? "" : TEST.id);
-  const key = env.ECPAY_HASH_KEY || (prod ? "" : TEST.key);
-  const iv = env.ECPAY_HASH_IV || (prod ? "" : TEST.iv);
+  const t = (v) => String(v || "").trim(); // 自動去掉貼上時多出來的空格、換行
+  const prod = t(env.ECPAY_ENV).toLowerCase() === "prod";
+  const id = t(env.ECPAY_MERCHANT_ID) || (prod ? "" : TEST.id);
+  const key = t(env.ECPAY_HASH_KEY) || (prod ? "" : TEST.key);
+  const iv = t(env.ECPAY_HASH_IV) || (prod ? "" : TEST.iv);
+  // 付款方式：預設只開信用卡、ATM、超商代碼（不送 Apple Pay、微信、無卡分期等沒申請的方式）
+  const choose = t(env.ECPAY_CHOOSE) || "ALL";
+  const ignore = env.ECPAY_IGNORE !== undefined ? t(env.ECPAY_IGNORE) : "WeiXin#ApplePay#BNPL#TWQR#JKOPay#iPassPay#GWPay#WebATM#BARCODE";
   return {
-    prod, id, key, iv,
+    prod, id, key, iv, choose, ignore,
     ok: !!(id && key && iv),
     action: prod ? "https://payment.ecpay.com.tw/Cashier/AioCheckOut/V5" : "https://payment-stage.ecpay.com.tw/Cashier/AioCheckOut/V5",
   };
@@ -59,13 +63,14 @@ export function buildAio(o, { site, tradeNo, cfg, now = new Date() }) {
     TradeDesc: "小雛菊毛根DIY材料包",
     ItemName: names.join("#").slice(0, 380),
     ReturnURL: site + "/api/ecpay/notify",
-    ChoosePayment: "ALL",
+    ChoosePayment: cfg.choose || "ALL",
     ClientBackURL: site + "/thanks.html?no=" + o.no,
     OrderResultURL: site + "/api/ecpay/return",
     CustomField1: o.no,
     EncryptType: "1",
     NeedExtraPaidInfo: "N",
   };
+  if ((cfg.choose || "ALL") === "ALL" && cfg.ignore) params.IgnorePayment = cfg.ignore;
   params.CheckMacValue = checkMac(params, cfg.key, cfg.iv);
   return params;
 }
