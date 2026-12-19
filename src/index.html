@@ -149,7 +149,7 @@ nav .w{display:flex;align-items:center;justify-content:space-between;height:70px
 <h1 class="proof"><span>毛根聖誕花圈</span><span>聖誕樹 DIY 材料包</span></h1>
 <p class="big">親手做的聖誕<span class="l2">最暖心</span></p>
 <a class="cta" href="#shop">把今年的聖誕準備好 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg></a>
-<p class="sub2">距離聖誕節還有 <b id="days">--</b> 天・最後下單日 <span class="ld"></span></p>
+<p class="sub2">距離聖誕節還有 <b id="days">--</b> 天</p>
 <div class="scallop"></div>
 </section>
 <a class="tab" href="#quiz" id="tab">送禮推薦<small>點我測一下</small></a>
@@ -691,8 +691,7 @@ payUI();
 
 // 文字設定
 document.querySelectorAll(".fs").forEach(e=>e.textContent=CFG.freeShip.toLocaleString());
-document.querySelectorAll(".ld").forEach(e=>e.textContent=CFG.lastOrderDay);
-$("faqShip").textContent=CFG.shipNote+" 聖誕節前最後下單日為 "+CFG.lastOrderDay+"。";
+$("faqShip").textContent=CFG.shipNote;
 $("faqFee").textContent="單筆滿 "+fmt(CFG.freeShip)+" 免運，未滿運費 "+fmt(CFG.shipFee)+"。";
 {const now=new Date(),x=new Date(now.getFullYear(),11,25),d=Math.ceil((x-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);if(d>=0)$("days").textContent=d;else $("days").parentNode.style.display="none"}
 if(CFG.reviews.length){$("reviews").hidden=false;CFG.reviews.forEach(v=>{const f=document.createElement("figure"),q=document.createElement("blockquote"),c=document.createElement("figcaption");q.style.margin="0";q.textContent="「"+v.t+"」";c.textContent="— "+v.n;f.append(q,c);$("rvList").appendChild(f)})}
